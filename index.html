@@ -59,6 +59,10 @@ main{padding:12px 16px}
 .dot.ok{background:var(--done)}.dot.ng{background:var(--warn)}
 .cfgbtn{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;font-weight:600;font-size:15px}
 #cfgStatus{font-size:13px;line-height:1.7;margin-top:12px;white-space:pre-wrap}
+.memo{padding:4px 16px 8px}
+.memo label{display:block;font-size:12px;color:var(--sub);margin:6px 2px}
+.memo textarea{width:100%;min-height:140px;resize:none;font:inherit;font-size:16px;line-height:1.6;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);overflow:hidden}
+.memo .st{font-size:11px;color:var(--sub);text-align:right;min-height:16px;margin-top:4px}
 .nowtag{font-size:10px;color:var(--accent);font-weight:700;letter-spacing:.05em}
 .empty{text-align:center;color:var(--sub);padding:40px 10px;line-height:1.8}
 .empty button{margin-top:12px;padding:10px 16px;border-radius:12px;background:var(--accent2);color:#fff;font-weight:600}
@@ -73,7 +77,8 @@ main{padding:12px 16px}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .shead h3{margin:0;font-size:16px;flex:1;text-align:center}
 .shead button{padding:10px 14px;border-radius:12px;font-weight:600;font-size:15px;min-width:80px}
-.sheet.open{transform:none}
+.sheet{visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+.sheet.open{transform:none;visibility:visible;transition:transform .22s ease,visibility 0s}
 .sheet h3{margin:0 0 12px;font-size:16px}
 .sheet label{display:block;font-size:12px;color:var(--sub);margin:12px 0 6px}
 .sheet input[type=text]{width:100%;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--tx)}
@@ -115,6 +120,11 @@ main{padding:12px 16px}
 <div class="foot">
   <button id="saveTpl">この日をルーティンとして保存</button>
   <button id="applyTpl">ルーティンを読み込む</button>
+</div>
+<div class="memo">
+  <label for="memo">メモ(今後のタスク・日にちに関係なく共通)</label>
+  <textarea id="memo" placeholder="例:12/10までに確定申告の書類をそろえる"></textarea>
+  <div class="st" id="memoSt"></div>
 </div>
 <button class="fab" id="add" aria-label="タスクを追加">＋</button>
 <div class="toast" id="toast"></div>
@@ -240,6 +250,19 @@ function api(path,opt){
     .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j});
 }
 function setDot(st){const d=$('syncDot');d.className='dot'+(st==='ok'?' ok':st==='ng'?' ng':'')}
+/* ---------- メモ(日付に関係ない自由記入欄) ---------- */
+const MEMO='memo';
+function memoText(){const m=days[MEMO];return m&&m[0]?m[0].t||'':''}
+function growMemo(){const t=$('memo');t.style.height='auto';t.style.height=Math.max(140,t.scrollHeight+2)+'px'}
+function showMemo(){const t=$('memo');if(document.activeElement===t)return;t.value=memoText();growMemo()}
+let memoTimer=null;
+$('memo').addEventListener('input',()=>{
+  growMemo();$('memoSt').textContent='入力中…';
+  clearTimeout(memoTimer);
+  memoTimer=setTimeout(()=>{days[MEMO]=[{id:MEMO,s:0,e:0,t:$('memo').value}];persistDay(MEMO);$('memoSt').textContent='保存しました'},700);
+});
+$('memo').addEventListener('blur',()=>{if(memoTimer){clearTimeout(memoTimer);days[MEMO]=[{id:MEMO,s:0,e:0,t:$('memo').value}];persistDay(MEMO);memoTimer=null;$('memoSt').textContent='保存しました'}});
+
 function applyServer(sv){
   let changed=false;
   Object.keys(sv.days||{}).forEach(k=>{
@@ -247,7 +270,7 @@ function applyServer(sv){
     if(!days[k]||ts>(dayTs[k]||0)){days[k]=JSON.parse(JSON.stringify(sv.days[k]));dayTs[k]=ts;changed=true}
   });
   if((sv.tplTs||0)>tplTs){template=JSON.parse(JSON.stringify(sv.template));tplTs=sv.tplTs;changed=true}
-  if(changed){lsSet('dt_days',days);lsSet('dt_dayTs',dayTs);lsSet('dt_tpl',template);lsSet('dt_tplTs',tplTs)}
+  if(changed){lsSet('dt_days',days);lsSet('dt_dayTs',dayTs);lsSet('dt_tpl',template);lsSet('dt_tplTs',tplTs);showMemo()}
   return changed;
 }
 function needsPush(sv){
@@ -500,7 +523,7 @@ async function refreshSub(){
     else await subscribePush();
   }catch(e){}
 }
-render();
+render();showMemo();
 setDot(online()?'':'');pullNow();setTimeout(refreshSub,3000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 })();

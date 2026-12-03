@@ -1,5 +1,5 @@
 // 開いた瞬間はiPhone内の保存版を表示し、裏で最新版を取りに行く(次回起動で反映)
-const CACHE = 'daily-tasks-v2';
+const CACHE = 'daily-tasks-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
