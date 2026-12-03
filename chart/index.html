@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>ゴールドRR</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゴールドRR">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1216">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#0f1216;--card:#1a1f26;--card2:#222933;--line:#2c3440;--tx:#eef1f5;--sub:#8a95a5;--accent:#4fc3f7;--accent2:#1e88b8;--up:#26a69a;--dn:#ef5350;--al:#d2a8ff;--hl:#58a6ff;--gold:#d4af37}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+header{padding:8px 12px 6px;border-bottom:1px solid var(--line);flex:none}
+.top{display:flex;align-items:baseline;gap:10px}
+.sym{font-weight:700;color:var(--gold)}
+.px{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.upd{font-size:11px;color:var(--sub);margin-left:auto}
+.tfs{display:flex;gap:6px;margin-top:6px;overflow-x:auto}
+.chip{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--card);color:var(--sub);border:1px solid var(--line);white-space:nowrap}
+.chip.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+#wrap{position:relative;flex:1;min-height:0;touch-action:none}
+#chart{position:absolute;inset:0}
+#ov{position:absolute;inset:0;pointer-events:none;z-index:3}
+#msg{position:absolute;left:8px;right:70px;top:6px;z-index:4;font-size:12px;color:var(--sub);pointer-events:none;white-space:pre-wrap}
+#hint{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;background:var(--accent2);color:#fff;font-size:13px;padding:7px 12px;border-radius:10px;display:none;pointer-events:none;white-space:nowrap}
+#rrp{flex:none;background:var(--card);border-top:1px solid var(--line);padding:8px 12px;display:none}
+.rrh{display:flex;align-items:center;gap:8px}
+.badge{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;color:#fff}
+.rrbig{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.lots{font-size:15px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.x{margin-left:auto;font-size:13px;color:var(--sub);padding:4px 8px;border-radius:8px;background:var(--card2)}
+.rrg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.rrg label{font-size:11px;color:var(--sub);display:block}
+.rrg input{width:100%;font:inherit;font-size:15px;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:6px 7px;-webkit-user-select:text;user-select:text}
+.rrg small{display:block;font-size:11px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.rrm{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.rrm b{color:var(--tx)}
+.warn{color:var(--dn);font-size:12px;margin-top:4px}
+nav{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);border-top:1px solid var(--line);background:var(--bg)}
+nav button{font-size:12px;padding:8px 0;border-radius:10px;background:var(--card);color:var(--tx)}
+nav button.on{background:var(--accent2);color:#fff}
+nav .l{color:var(--up)}nav .s{color:var(--dn)}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:none;align-items:flex-end}
+.sheet.open{display:flex}
+.sbox{width:100%;max-height:85dvh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);-webkit-user-select:text;user-select:text}
+.sbox h3{margin:0 0 10px;font-size:17px}
+.sbox h4{margin:16px 0 6px;font-size:13px;color:var(--sub);font-weight:600}
+.sbox label{display:block;font-size:12px;color:var(--sub);margin:8px 0 3px}
+.sbox input,.sbox select{width:100%;font:inherit;font-size:16px;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:600;font-size:15px;background:var(--accent2);color:#fff}
+.btn.ghost{background:var(--card2);color:var(--tx)}
+.btn.red{background:var(--card2);color:var(--dn)}
+.cmsg{font-size:12px;color:var(--sub);white-space:pre-wrap;margin-top:8px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.item .d{flex:1;font-size:14px}
+.item .d small{display:block;color:var(--sub);font-size:11px}
+.item button{font-size:12px;padding:6px 10px;border-radius:8px;background:var(--card2);color:var(--dn)}
+.empty{color:var(--sub);font-size:13px;padding:8px 0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);background:#000c;color:#fff;font-size:13px;padding:9px 14px;border-radius:10px;z-index:30;display:none;max-width:90%;text-align:center}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+<header>
+  <div class="top"><span class="sym">XAUUSD</span><span class="px" id="px">-</span><span class="upd" id="upd"></span></div>
+  <div class="tfs" id="tfs"></div>
+</header>
+<div id="wrap">
+  <div id="chart"></div>
+  <canvas id="ov"></canvas>
+  <div id="msg"></div>
+  <div id="hint"></div>
+</div>
+<div id="rrp">
+  <div class="rrh">
+    <span class="badge" id="rrDir"></span>
+    <span class="rrbig" id="rrRatio"></span>
+    <span class="lots" id="rrLots"></span>
+    <button class="x" id="rrDel">削除</button>
+  </div>
+  <div class="rrg">
+    <div><label>エントリー</label><input id="inEn" inputmode="decimal"><small id="smEn">ドラッグで全体移動</small></div>
+    <div><label>損切り</label><input id="inSl" inputmode="decimal"><small id="smSl"></small></div>
+    <div><label>利確</label><input id="inTp" inputmode="decimal"><small id="smTp"></small></div>
+  </div>
+  <div class="rrm" id="rrMoney"></div>
+  <div class="warn" id="rrWarn"></div>
+</div>
+<nav>
+  <button class="l" id="bLong">ロング</button>
+  <button class="s" id="bShort">ショート</button>
+  <button id="bLine">ライン</button>
+  <button id="bAlert">アラート</button>
+  <button id="bList">一覧</button>
+  <button id="bSet">設定</button>
+</nav>
+
+<div class="sheet" id="shMenu"><div class="sbox" id="menuBox"></div></div>
+
+<div class="sheet" id="shList"><div class="sbox">
+  <h3>ライン・アラート一覧</h3>
+  <h4>アラート(アプリを閉じていても通知)</h4>
+  <div id="listAlerts"></div>
+  <button class="btn ghost" id="clrFired">通知済みのアラートを消す</button>
+  <h4>水平線</h4>
+  <div id="listLines"></div>
+  <button class="btn ghost" id="closeList">閉じる</button>
+</div></div>
+
+<div class="sheet" id="shSet"><div class="sbox">
+  <h3>設定</h3>
+  <h4>口座とリスク(推奨ロットの計算に使います)</h4>
+  <div class="row2">
+    <div><label>口座残高</label><input id="sBal" inputmode="decimal"></div>
+    <div><label>口座通貨</label><select id="sCur"><option value="USD">USD</option><option value="JPY">JPY</option></select></div>
+  </div>
+  <div class="row2">
+    <div><label>許容損失(残高の%)</label><input id="sRisk" inputmode="decimal"></div>
+    <div><label>1ロットの数量(oz)</label><input id="sCon" inputmode="decimal"></div>
+  </div>
+  <div class="row2">
+    <div><label>作成時の損切り幅(pips)</label><input id="sSl" inputmode="decimal"></div>
+    <div><label>作成時のリスクリワード比</label><input id="sRr" inputmode="decimal"></div>
+  </div>
+  <label>1pipの値幅</label><input id="sPip" inputmode="decimal">
+  <button class="btn" id="saveSet">保存</button>
+  <h4>サーバー</h4>
+  <label>WorkerのURL</label><input id="cfgUrl" placeholder="https://〜.workers.dev" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <label>トークン</label><input id="cfgToken" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <button class="btn" id="cfgSave">接続する</button>
+  <button class="btn ghost" id="cfgPush">通知をオンにする</button>
+  <button class="btn ghost" id="cfgTest">テスト通知を送る</button>
+  <div class="cmsg" id="cfgMsg"></div>
+  <button class="btn ghost" id="closeSet">閉じる</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const JST=9*3600;
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const r2=p=>Math.round(p*100)/100;
+const fmtP=p=>Number(p).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=s=>{const v=parseFloat(String(s).replace(/,/g,''));return Number.isFinite(v)?v:null};
+
+const DEF={balance:1000,cur:'USD',risk:1,contract:100,pip:0.1,slPips:50,rr:2};
+let cfg=lsGet('gr_cfg')||{url:'',token:''};
+let set=Object.assign({},DEF,lsGet('gr_set')||{});
+let tf=lsGet('gr_tf')||'15min';
+let rr=lsGet('gr_rr');
+let lines=lsGet('gr_lines')||[];
+let alerts=lsGet('gr_alerts')||[];
+let usdjpy=lsGet('gr_usdjpy');
+let bars=[],mode=null,drag=null,tap=null;
+const TFS=[['1min','1分'],['5min','5分'],['15min','15分'],['30min','30分'],['1h','1時間'],['4h','4時間'],['1day','日足']];
+
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.tm);toast.tm=setTimeout(()=>el.style.display='none',3500)}
+function msg(t){$('msg').textContent=t||''}
+function money(v){return set.cur==='JPY'?'¥'+Math.round(v).toLocaleString('ja-JP'):'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+
+// ---------- サーバー ----------
+const online=()=>!!(cfg.url&&cfg.token);
+async function api(path,opt={}){
+  const r=await fetch(cfg.url.replace(/\/+$/,'')+path,Object.assign({},opt,{headers:{'Authorization':'Bearer '+cfg.token,'Content-Type':'application/json'}}));
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+  return d;
+}
+
+// ---------- チャート ----------
+const chart=LightweightCharts.createChart($('chart'),{
+  autoSize:true,
+  layout:{background:{type:'solid',color:'#0f1216'},textColor:'#8a95a5',fontSize:11},
+  grid:{vertLines:{color:'#181d24'},horzLines:{color:'#181d24'}},
+  rightPriceScale:{borderColor:'#2c3440',scaleMargins:{top:.12,bottom:.08}},
+  timeScale:{borderColor:'#2c3440',timeVisible:true,secondsVisible:false,rightOffset:8},
+  crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+  localization:{locale:'ja-JP'}
+});
+const series=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350',priceFormat:{type:'price',precision:2,minMove:.01},
+  // リスクリワードの線が画面外に出ないよう、縦の表示範囲に含める(ドラッグ中は固定)
+  autoscaleInfoProvider:orig=>{const r=orig();if(!r||!rr||drag)return r;r.priceRange.minValue=Math.min(r.priceRange.minValue,rr.sl,rr.tp);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,rr.sl,rr.tp);return r}});
+
+function renderTfs(){
+  $('tfs').innerHTML='';
+  for(const [k,n] of TFS){const b=document.createElement('button');b.className='chip'+(k===tf?' on':'');b.textContent=n;b.onclick=()=>{if(tf===k)return;tf=k;lsSet('gr_tf',tf);renderTfs();bars=[];loadBars(true);restartPoll()};$('tfs').appendChild(b)}
+}
+
+async function loadBars(reset){
+  if(!online()){msg('下の「設定」で、WorkerのURLとトークンを入れて接続してください');return}
+  try{
+    const d=await api('/api/bars?interval='+encodeURIComponent(tf));
+    applyBars(d.bars||[],reset);msg('');
+  }catch(e){msg('レート取得エラー: '+e.message)}
+}
+function applyBars(b,reset){
+  if(!b.length)return;
+  const data=b.map(x=>({time:x.t+JST,open:x.o,high:x.h,low:x.l,close:x.c}));
+  const lastT=bars.length?bars[bars.length-1].t+JST:null;
+  if(reset||lastT==null||data[0].time>lastT){series.setData(data);if(reset||lastT==null)chart.timeScale().scrollToRealTime()}
+  else data.filter(x=>x.time>=lastT).forEach(x=>series.update(x));
+  bars=b;
+  const last=b[b.length-1];
+  $('px').textContent=fmtP(last.c);
+  const d=new Date();$('upd').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' 更新';
+}
+let pollTm=null;
+function restartPoll(){clearInterval(pollTm);pollTm=setInterval(()=>{if(document.visibilityState==='visible'){loadBars();pullAlerts()}},tf==='1min'?30000:60000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadBars();pullAlerts()}});
+
+// ---------- アラート同期 ----------
+function saveAlerts(){lsSet('gr_alerts',alerts)}
+async function pushAlerts(){
+  saveAlerts();if(!online())return;
+  try{const d=await api('/api/alerts',{method:'PUT',body:JSON.stringify({alerts})});alerts=d.alerts||alerts;saveAlerts();renderList()}
+  catch(e){toast('アラートを保存できませんでした: '+e.message)}
+}
+async function pullAlerts(){
+  if(!online()||drag)return;
+  try{
+    const d=await api('/api/alerts');const before=new Map(alerts.map(a=>[a.id,a]));
+    alerts=d.alerts||[];
+    for(const a of alerts){const b=before.get(a.id);if(a.firedAt&&b&&!b.firedAt)toast('アラート '+fmtP(a.price)+' に到達しました')}
+    saveAlerts();renderList();
+  }catch(e){}
+}
+function addAlert(price){
+  const last=bars.length?bars[bars.length-1].c:price;
+  alerts.push({id:uid(),price:r2(price),dir:price>=last?'above':'below',created:Date.now(),note:''});
+  pushAlerts();toast(fmtP(price)+' にアラートを設定しました');
+}
+
+// ---------- リスクリワード ----------
+function makeRR(dir){
+  if(!bars.length){toast('レートを読み込んでから使ってください');return}
+  const e=bars[bars.length-1].c,dist=set.slPips*set.pip;
+  const s=dir==='long'?-1:1;
+  rr={dir,entry:r2(e),sl:r2(e+s*dist),tp:r2(e-s*dist*set.rr),t0:bars[Math.max(0,bars.length-25)].t+JST};
+  saveRR();
+}
+function saveRR(){lsSet('gr_rr',rr);renderPanel()}
+function calc(){
+  const long=rr.dir==='long';
+  const risk=Math.abs(rr.entry-rr.sl),rew=Math.abs(rr.tp-rr.entry);
+  const valid=long?(rr.sl<rr.entry&&rr.tp>rr.entry):(rr.sl>rr.entry&&rr.tp<rr.entry);
+  const fx=set.cur==='JPY'?(usdjpy||0):1;
+  const lossLot=risk*set.contract*fx,profLot=rew*set.contract*fx;
+  const riskMoney=set.balance*set.risk/100;
+  let lots=lossLot>0?Math.floor(riskMoney/lossLot*100+1e-6)/100:0,note='';
+  if(lossLot>0&&lots<.01){lots=.01;note='最小の0.01ロットでも許容損失を超えます'}
+  if(set.cur==='JPY'&&!fx)note='USD/JPYのレートを取得中です';
+  if(!valid)note=long?'ロングは「損切り < エントリー < 利確」にしてください':'ショートは「利確 < エントリー < 損切り」にしてください';
+  return{long,valid,ratio:risk>0?rew/risk:0,lots,riskPips:risk/set.pip,rewPips:rew/set.pip,loss:lossLot*lots,prof:profLot*lots,riskMoney,note};
+}
+function renderPanel(){
+  const p=$('rrp');
+  if(!rr){p.style.display='none';return}
+  p.style.display='block';
+  const c=calc();
+  $('rrDir').textContent=c.long?'ロング':'ショート';$('rrDir').style.background=c.long?'var(--up)':'var(--dn)';
+  $('rrRatio').textContent='RR 1 : '+c.ratio.toFixed(2);
+  $('rrLots').textContent=c.lots.toFixed(2)+'ロット';
+  for(const [id,k] of [['inEn','entry'],['inSl','sl'],['inTp','tp']])if(document.activeElement!==$(id))$(id).value=rr[k].toFixed(2);
+  $('smSl').textContent='-'+c.riskPips.toFixed(1)+'pips';$('smTp').textContent='+'+c.rewPips.toFixed(1)+'pips';
+  $('rrMoney').innerHTML='損失 <b style="color:var(--dn)">-'+money(c.loss)+'</b>利益 <b style="color:var(--up)">+'+money(c.prof)+'</b>許容 <b>'+money(c.riskMoney)+'</b>('+set.risk+'%)';
+  $('rrWarn').textContent=c.note;
+}
+for(const [id,k] of [['inEn','entry'],['inSl','sl'],['inTp','tp']]){
+  $(id).addEventListener('change',()=>{const v=num($(id).value);if(v==null||!rr){renderPanel();return}
+    if(k==='entry'){const d=v-rr.entry;rr.sl=r2(rr.sl+d);rr.tp=r2(rr.tp+d)}
+    rr[k]=r2(v);saveRR();$(id).blur()});
+}
+$('rrDel').onclick=()=>{rr=null;saveRR()};
+
+// ---------- 描画 ----------
+const cv=$('ov'),ctx=cv.getContext('2d');
+new ResizeObserver(()=>{const r=$('wrap').getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);cv.style.width=r.width+'px';cv.style.height=r.height+'px'}).observe($('wrap'));
+const Y=p=>series.priceToCoordinate(p);
+function seg(x0,x1,y,col,dash,w){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x0,Math.round(y)+.5);ctx.lineTo(x1,Math.round(y)+.5);ctx.stroke();ctx.restore()}
+function tag(x,y,t,bg,fg,anchor){
+  ctx.font='11px -apple-system,"Hiragino Sans",sans-serif';
+  const w=ctx.measureText(t).width+10,h=17;
+  let ty=anchor==='above'?y-h-2:anchor==='below'?y+2:y-h/2;
+  ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,ty,w,h,4):ctx.rect(x,ty,w,h);ctx.fill();
+  ctx.fillStyle=fg;ctx.textBaseline='middle';ctx.fillText(t,x+5,ty+h/2+.5);
+}
+function axis(y,PW,W,t,bg){ctx.font='11px -apple-system,sans-serif';ctx.fillStyle=bg;ctx.fillRect(PW+1,y-9,W-PW-1,18);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(t,PW+5,y+.5)}
+function handle(x,y,col){ctx.save();ctx.fillStyle='#0f1216';ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore()}
+function draw(){
+  const dpr=window.devicePixelRatio||1,W=cv.width/dpr,H=cv.height/dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(!bars.length)return;
+  const PW=chart.timeScale().width(),HX=PW-22;
+  for(const l of lines){const y=Y(l.price);if(y==null)continue;seg(0,PW,y,'#58a6ff',[],1.5);handle(HX,y,'#58a6ff');axis(y,PW,W,fmtP(l.price),'#1f6feb')}
+  for(const a of alerts){const y=Y(a.price);if(y==null)continue;const f=!!a.firedAt,col=f?'#6e7681':'#d2a8ff';
+    seg(0,PW,y,col,[6,4],1.5);tag(6,y,(f?'通知済み ':'🔔 ')+fmtP(a.price)+(a.dir==='above'?' 上抜け':' 下抜け'),f?'#30363d':'#6e40c9','#fff','above');
+    if(!f)handle(HX,y,col);axis(y,PW,W,fmtP(a.price),f?'#484f58':'#8957e5')}
+  if(rr){
+    const yE=Y(rr.entry),yS=Y(rr.sl),yT=Y(rr.tp);
+    if(yE!=null&&yS!=null&&yT!=null){
+      const c=calc();
+      let x0=chart.timeScale().timeToCoordinate(rr.t0);if(x0==null||x0<0)x0=PW*.3;x0=Math.min(x0,PW-140);x0=Math.max(x0,0);
+      ctx.fillStyle='rgba(38,166,154,.2)';ctx.fillRect(x0,Math.min(yE,yT),PW-x0,Math.abs(yT-yE));
+      ctx.fillStyle='rgba(239,83,80,.2)';ctx.fillRect(x0,Math.min(yE,yS),PW-x0,Math.abs(yS-yE));
+      seg(x0,PW,yT,'#26a69a',[],2);seg(x0,PW,yS,'#ef5350',[],2);seg(x0,PW,yE,'#c9d1d9',[4,3],1.5);
+      handle(HX,yT,'#26a69a');handle(HX,yS,'#ef5350');handle(HX,yE,'#c9d1d9');
+      tag(x0+4,yT,'利確 +'+c.rewPips.toFixed(1)+'pips  +'+money(c.prof),'#1b5e57','#fff',yT<yE?'above':'below');
+      tag(x0+4,yS,'損切り -'+c.riskPips.toFixed(1)+'pips  -'+money(c.loss),'#7a2b2b','#fff',yS>yE?'below':'above');
+      tag(x0+4,yE,(c.valid?'RR 1:'+c.ratio.toFixed(2):'位置が逆です')+'  '+c.lots.toFixed(2)+'ロット','#30363d','#fff','mid');
+      axis(yT,PW,W,fmtP(rr.tp),'#1f7a70');axis(yS,PW,W,fmtP(rr.sl),'#b33a3a');axis(yE,PW,W,fmtP(rr.entry),'#484f58');
+    }
+  }
+}
+(function loop(){draw();requestAnimationFrame(loop)})();
+
+// ---------- タッチ操作 ----------
+const wrap=$('wrap');
+function pt(e){const r=wrap.getBoundingClientRect();const s=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;return{x:s.clientX-r.left,y:s.clientY-r.top}}
+function hit(p){
+  const PW=chart.timeScale().width();
+  if(p.x<PW*.45)return null; // 左側はチャートのスクロール用
+  let best=null,bd=24;
+  const t=(kind,id,price)=>{const y=Y(price);if(y==null)return;const d=Math.abs(y-p.y);if(d<bd){bd=d;best={kind,id}}};
+  if(rr){t('rr','entry',rr.entry);t('rr','sl',rr.sl);t('rr','tp',rr.tp)}
+  lines.forEach(l=>t('line',l.id,l.price));
+  alerts.filter(a=>!a.firedAt).forEach(a=>t('alert',a.id,a.price));
+  return best;
+}
+function stop(e){if(e.cancelable)e.preventDefault();e.stopPropagation()}
+function down(e){
+  if(e.touches&&e.touches.length>1){drag=null;tap=null;return}
+  const p=pt(e);
+  if(mode){tap={p};stop(e);return}
+  const h=hit(p);if(!h)return;
+  drag=Object.assign(h,{start:p,moved:false,rr0:rr?Object.assign({},rr):null});stop(e);
+}
+function move(e){
+  if(!drag&&!tap)return;stop(e);
+  const p=pt(e);
+  if(tap){tap.p=p;return}
+  if(!drag.moved&&Math.abs(p.y-drag.start.y)<5)return;
+  drag.moved=true;
+  const price=series.coordinateToPrice(p.y);if(price==null)return;
+  const v=r2(price);
+  if(drag.kind==='rr'){
+    if(drag.id==='entry'){const d=v-drag.rr0.entry;rr.entry=v;rr.sl=r2(drag.rr0.sl+d);rr.tp=r2(drag.rr0.tp+d)}
+    else rr[drag.id]=v;
+    renderPanel();
+  }else if(drag.kind==='line'){const l=lines.find(x=>x.id===drag.id);if(l)l.price=v}
+  else{const a=alerts.find(x=>x.id===drag.id);if(a)a.price=v}
+}
+function up(e){
+  if(tap){stop(e);const price=series.coordinateToPrice(tap.p.y);const m=mode;tap=null;setMode(null);
+    if(price==null)return;
+    if(m==='line'){lines.push({id:uid(),price:r2(price)});lsSet('gr_lines',lines);renderList()}
+    else addAlert(price);
+    return}
+  if(!drag)return;stop(e);
+  const d=drag;drag=null;
+  if(!d.moved){openMenu(d);return}
+  if(d.kind==='rr')saveRR();
+  else if(d.kind==='line'){lsSet('gr_lines',lines);renderList()}
+  else{const a=alerts.find(x=>x.id===d.id);if(a){const last=bars.length?bars[bars.length-1].c:a.price;a.dir=a.price>=last?'above':'below';a.created=Date.now()}pushAlerts()}
+}
+const opt={capture:true,passive:false};
+wrap.addEventListener('touchstart',down,opt);wrap.addEventListener('touchmove',move,opt);
+wrap.addEventListener('touchend',up,opt);wrap.addEventListener('touchcancel',up,opt);
+wrap.addEventListener('mousedown',down,opt);window.addEventListener('mousemove',move,opt);window.addEventListener('mouseup',up,opt);
+for(const ev of ['pointerdown','pointermove','pointerup']){
+  wrap.addEventListener(ev,e=>{if(drag||tap||mode||(ev==='pointerdown'&&hit(pt(e))))e.stopPropagation()},{capture:true});
+}
+
+function setMode(m){
+  mode=m;$('bLine').classList.toggle('on',m==='line');$('bAlert').classList.toggle('on',m==='alert');
+  const h=$('hint');h.style.display=m?'block':'none';
+  h.textContent=m==='line'?'線を引く価格をタップ':m==='alert'?'アラートの価格をタップ':'';
+}
+$('bLine').onclick=()=>setMode(mode==='line'?null:'line');
+$('bAlert').onclick=()=>{if(!online()){toast('アラートには設定画面でのサーバー接続が必要です');return}setMode(mode==='alert'?null:'alert')};
+$('bLong').onclick=()=>{setMode(null);makeRR('long')};
+$('bShort').onclick=()=>{setMode(null);makeRR('short')};
+
+// ---------- メニュー・一覧 ----------
+function sheet(id,open){$(id).classList.toggle('open',open)}
+for(const id of ['shMenu','shList','shSet'])$(id).addEventListener('click',e=>{if(e.target.id===id)sheet(id,false)});
+function openMenu(d){
+  const box=$('menuBox');box.innerHTML='';
+  const add=(t,cls,fn)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=t;b.onclick=()=>{sheet('shMenu',false);fn&&fn()};box.appendChild(b)};
+  const h=document.createElement('h3');box.appendChild(h);
+  if(d.kind==='line'){const l=lines.find(x=>x.id===d.id);if(!l)return;h.textContent='水平線 '+fmtP(l.price);
+    add('この価格にアラートを設定','',()=>{if(!online()){toast('設定画面でサーバーに接続してください');return}addAlert(l.price)});
+    add('削除','red',()=>{lines=lines.filter(x=>x!==l);lsSet('gr_lines',lines);renderList()});}
+  else if(d.kind==='alert'){const a=alerts.find(x=>x.id===d.id);if(!a)return;h.textContent='アラート '+fmtP(a.price)+(a.dir==='above'?'(上抜けで通知)':'(下抜けで通知)');
+    add('削除','red',()=>{alerts=alerts.filter(x=>x!==a);pushAlerts()});}
+  else{h.textContent=rr.dir==='long'?'ロング':'ショート';
+    add(rr.dir==='long'?'ショートに切り替え':'ロングに切り替え','',()=>{const e=rr.entry;rr.dir=rr.dir==='long'?'short':'long';rr.sl=r2(2*e-rr.sl);rr.tp=r2(2*e-rr.tp);saveRR()});
+    add('リスクリワードを削除','red',()=>{rr=null;saveRR()});}
+  add('キャンセル','ghost');
+  sheet('shMenu',true);
+}
+function renderList(){
+  const la=$('listAlerts');la.innerHTML='';
+  if(!alerts.length)la.innerHTML='<div class="empty">ありません</div>';
+  for(const a of alerts.slice().sort((x,y)=>y.price-x.price)){
+    const el=document.createElement('div');el.className='item';
+    el.innerHTML='<div class="d">'+fmtP(a.price)+(a.dir==='above'?' 上抜け':' 下抜け')+'<small>'+(a.firedAt?'通知済み '+new Date(a.firedAt).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'待機中')+'</small></div>';
+    const b=document.createElement('button');b.textContent='削除';b.onclick=()=>{alerts=alerts.filter(x=>x!==a);pushAlerts();renderList()};el.appendChild(b);la.appendChild(el);
+  }
+  const ll=$('listLines');ll.innerHTML='';
+  if(!lines.length)ll.innerHTML='<div class="empty">ありません</div>';
+  for(const l of lines.slice().sort((x,y)=>y.price-x.price)){
+    const el=document.createElement('div');el.className='item';el.innerHTML='<div class="d">'+fmtP(l.price)+'</div>';
+    const b=document.createElement('button');b.textContent='削除';b.onclick=()=>{lines=lines.filter(x=>x!==l);lsSet('gr_lines',lines);renderList()};el.appendChild(b);ll.appendChild(el);
+  }
+}
+$('bList').onclick=()=>{setMode(null);renderList();sheet('shList',true)};
+$('closeList').onclick=()=>sheet('shList',false);
+$('clrFired').onclick=()=>{alerts=alerts.filter(a=>!a.firedAt);pushAlerts();renderList()};
+
+// ---------- 設定 ----------
+function fillSet(){$('sBal').value=set.balance;$('sCur').value=set.cur;$('sRisk').value=set.risk;$('sCon').value=set.contract;$('sSl').value=set.slPips;$('sRr').value=set.rr;$('sPip').value=set.pip;$('cfgUrl').value=cfg.url||'';$('cfgToken').value=cfg.token||''}
+$('bSet').onclick=()=>{setMode(null);fillSet();cfgStatus();sheet('shSet',true)};
+$('closeSet').onclick=()=>sheet('shSet',false);
+$('saveSet').onclick=()=>{
+  const g=(id,k,min)=>{const v=num($(id).value);if(v!=null&&v>(min||0))set[k]=v};
+  g('sBal','balance');g('sRisk','risk');g('sCon','contract');g('sSl','slPips');g('sRr','rr');g('sPip','pip');set.cur=$('sCur').value;
+  lsSet('gr_set',set);renderPanel();loadFx();toast('保存しました');
+};
+async function loadFx(){
+  if(set.cur!=='JPY'||!online())return;
+  try{const d=await api('/api/price?symbol=USD/JPY');if(d.price){usdjpy=d.price;lsSet('gr_usdjpy',usdjpy);renderPanel()}}catch(e){}
+}
+function cmsg(t){$('cfgMsg').textContent=t}
+function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone}
+function cfgStatus(){
+  const s=[online()?'サーバー:設定済み':'サーバー:未設定'];
+  if(!('Notification' in window)||!('serviceWorker' in navigator))s.push('通知:このブラウザでは使えません'+(isStandalone()?'':'(ホーム画面のアイコンから開いてください)'));
+  else s.push('通知:'+({granted:'オン',denied:'拒否されています(iPhoneの設定→通知から許可)',default:'まだオンにしていません'})[Notification.permission]);
+  cmsg(s.join('\n'));
+}
+$('cfgSave').onclick=async()=>{
+  cfg={url:$('cfgUrl').value.trim(),token:$('cfgToken').value.trim()};lsSet('gr_cfg',cfg);
+  if(!online()){cmsg('URLとトークンを入れてください');return}
+  cmsg('接続中…');
+  try{await api('/api/vapid');await pushAlerts();bars=[];await loadBars(true);loadFx();cmsg('接続できました。次に「通知をオンにする」を押してください。')}
+  catch(e){cmsg('接続できませんでした: '+e.message)}
+};
+function b64ToU8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='==='.slice((s.length+3)%4);const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function subscribePush(){
+  if(!online())throw new Error('先にサーバーに接続してください');
+  if(!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error(isStandalone()?'この端末では通知が使えません(iOS 16.4以降が必要です)':'ホーム画面に追加したアイコンから開いて、もう一度押してください');
+  const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('通知が許可されませんでした');
+  const reg=await navigator.serviceWorker.ready;
+  const {publicKey}=await api('/api/vapid');
+  let sub=await reg.pushManager.getSubscription();
+  if(sub){const cur=new Uint8Array(sub.options.applicationServerKey||[]),want=b64ToU8(publicKey);if(cur.length!==want.length||cur.some((v,i)=>v!==want[i])){await sub.unsubscribe();sub=null}}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(publicKey)});
+  await api('/api/subscribe',{method:'POST',body:JSON.stringify({subscription:sub.toJSON()})});
+}
+$('cfgPush').onclick=async()=>{cmsg('登録中…');try{await subscribePush();cfgStatus();cmsg($('cfgMsg').textContent+'\n通知の登録ができました。「テスト通知を送る」で確認できます。')}catch(e){cmsg(e.message)}};
+$('cfgTest').onclick=async()=>{cmsg('送信中…');try{const r=await api('/api/test',{method:'POST'});cmsg(r.sent?'送りました。数秒で届きます。':'送れませんでした'+(r.note?':'+r.note:'('+JSON.stringify(r.results)+')'))}catch(e){cmsg('送れませんでした: '+e.message)}};
+
+// ---------- 起動 ----------
+renderTfs();renderPanel();renderList();loadBars(true);pullAlerts();loadFx();restartPoll();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
